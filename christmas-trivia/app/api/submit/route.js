@@ -16,7 +16,7 @@ export async function POST(req) {
   if (
     !Array.isArray(answers) ||
     answers.length !== QUESTIONS.length ||
-    !answers.every((a) => Number.isInteger(a) && a >= 0 && a <= 3)
+    !answers.every((a) => Number.isInteger(a) && a >= -1 && a <= 3)
   ) {
     return NextResponse.json({ error: "Invalid answers." }, { status: 400 });
   }
