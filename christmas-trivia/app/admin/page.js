@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 export default function Admin() {
   const [phase, setPhase] = useState("loading"); // loading | login | ready
   const [rows, setRows] = useState([]);
+  const [revealed, setRevealed] = useState(false);
   const [pw, setPw] = useState("");
   const [error, setError] = useState("");
   const [updated, setUpdated] = useState(null);
@@ -15,6 +16,10 @@ export default function Admin() {
       if (res.status === 401) { setPhase("login"); return; }
       const data = await res.json();
       setRows(data.rows || []);
+      try {
+        const r2 = await fetch("/api/admin/reveal", { cache: "no-store" });
+        if (r2.ok) setRevealed(!!(await r2.json()).revealed);
+      } catch {}
       setUpdated(new Date());
       setPhase("ready");
     } catch {
@@ -50,6 +55,16 @@ export default function Admin() {
   async function remove(id, name) {
     if (!confirm(`Remove ${name}’s result?`)) return;
     await fetch(`/api/admin/results?id=${id}`, { method: "DELETE" });
+    load();
+  }
+  async function toggleReveal() {
+    const next = !revealed;
+    setRevealed(next);
+    await fetch("/api/admin/reveal", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ revealed: next }),
+    });
     load();
   }
   function exportCsv() {
@@ -96,6 +111,17 @@ export default function Admin() {
         <h2>🏆 Top Players</h2>
         {rows.length === 0 ? <p className="hint">No submissions yet.</p> : <div className="podium">{pod(1, "p2", "🥈")}{pod(0, "p1", "🥇")}{pod(2, "p3", "🥉")}</div>}
         <p className="hint">Ranked by correct answers, then fastest total time. {updated && `Updated ${updated.toLocaleTimeString()} (refreshes every 8s).`}</p>
+      </div>
+      <div className="card">
+        <h2>Winners display</h2>
+        <p className="hint" style={{ marginTop: 0 }}>
+          The public page <b>/winners</b> stays on “announced shortly” until you reveal. When you click Reveal, the Top 3 appear there automatically (3rd, then 2nd, then 1st).
+        </p>
+        <div className="row" style={{ marginTop: 10 }}>
+          <button className={revealed ? "alt" : "green"} onClick={toggleReveal}>{revealed ? "Hide winners" : "Reveal winners"}</button>
+          <a className="linkbtn" href="/winners" target="_blank" rel="noreferrer">Open winners page</a>
+        </div>
+        <p className="hint">Status: {revealed ? "Winners are visible on /winners" : "Winners are hidden"}</p>
       </div>
       <div className="card">
         <h2>All results ({rows.length})</h2>
